@@ -36,25 +36,24 @@ Score breakdown   outsider share 36.8/40, merge speed 15/15, recent activity 15/
 ```console
 $ contrib-scout godotengine/godot
 godotengine/godot  https://github.com/godotengine/godot
-Score 69/100  Worth a try: 100% outsider merges, median 25.2 days. Do not submit AI-assisted work. Recorded gate: contributors with 3 or fewer merged PRs need permission for features and refactors.
+Score 75/100  Open: 100% outsider merges, median 25.2 days. AI use is restricted; read the policy first. Recorded gate: contributors with 3 or fewer merged PRs need permission for features and refactors.
 
 PR policy         all (anyone can open PRs)
 Repo status       active
 AI policy         disclose-required (state AI use in the PR)
                   "If for some reason you end up submitting a pull request anyway, even though it is against Godot's policies, you must start your pull request or issue title with '🤖', and you must disclose that it was written by AI." (CONTRIBUTING.md)
                   read: CONTRIBUTING.md, .github/PULL_REQUEST_TEMPLATE.md
-Recorded policy   ban (last verified 2026-10-21)
-                  disclosure: PR description; AI co-author trailer: unspecified; agents allowed: no
+Recorded policy   restricted (last verified 2026-12-23)
+                  disclosure: PR description: say which parts were not fully authored by you; AI co-author trailer: unspecified; agents allowed: no
                   gates: contributors with 3 or fewer merged PRs need permission for features and refactors
-                  "No agents or vibe coding; AI limited to menial tasks and must be disclosed in the PR; no AI-written text in human communication." (summary)
-                  source: https://godotengine.org/article/contribution-policy-2026/
-                  DISAGREES with the file scan: the files read suggest "disclose-required" but the recorded entry says "ban". Check the source link before relying on either.
+                  "AI should not be used to author code." (verbatim)
+                  source: https://contributing.godotengine.org/en/latest/development/contribution_rules.html#ai-assisted-contributions
 Gates             none detected
 Outsider merges   100% (100 of last 100 merged PRs came from forks)
                   median 25.2 days to merge, 59 distinct authors, 94 merged in the last 60 days
                   authors: 8 first-time, 51 returning (8 of 100 fork PRs were the author's first merge here)
 Starter issues    no good-first-issue or help-wanted labels
-Score breakdown   outsider share 40/40, merge speed 0.8/15, recent activity 15/15, author diversity 10/10, AI policy 0/10, gates 6/10
+Score breakdown   outsider share 40/40, merge speed 0.8/15, recent activity 15/15, author diversity 10/10, AI policy 3/10, gates 6/10
 ```
 
 ```console
@@ -82,8 +81,9 @@ Starter issues    none open (good first issue)
 Score breakdown   outsider share 11.2/40, merge speed 2.3/15, recent activity 10.5/15, author diversity 7.3/10, AI policy 10/10, gates 10/10
 ```
 
-Godot's own files only mention disclosure, but the recorded entry says AI-assisted code is banned,
-so the scorecard shows both, says they disagree, and scores the recorded stance. Documenso's
+Godot's own files only mention disclosure; the recorded entry, read from its contributing site, adds
+that AI must not author code, so the recorded stance is scored. When the two contradict each other,
+the scorecard says so in a `DISAGREES` line and asks you to check the source. Documenso's
 repository setting still allows PRs, but its recorded policy says external PRs are paused, so the
 repo is `Blocked`.
 
