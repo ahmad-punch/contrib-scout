@@ -2,6 +2,7 @@ import { Command, CommanderError } from "commander";
 import { version } from "../package.json";
 import { DEFAULT_CACHE_TTL_HOURS, defaultCacheDir, FileCache } from "./cache.ts";
 import { AuthError, type FetchLike, GitHubClient, RateLimitError } from "./github.ts";
+import { loadPolicyDataset, POLICY_DATASET_TTL_HOURS } from "./policy-dataset.ts";
 import { renderCompareMarkdown, renderCompareText, sortByScore } from "./render/compare.ts";
 import { renderMarkdown } from "./render/markdown.ts";
 import { renderText } from "./render/text.ts";
@@ -29,6 +30,7 @@ interface CliOptions {
   json?: boolean;
   markdown?: boolean;
   issues: boolean;
+  policyDataset: boolean;
   token?: string;
   cache: boolean;
   cacheTtl?: string;
@@ -48,6 +50,10 @@ function buildProgram(): Command {
     .option("--json", "print the full report as JSON")
     .option("--markdown", "print a markdown table you can paste into an issue")
     .option("--no-issues", "skip the good-first-issue check (fewer API calls)")
+    .option(
+      "--no-policy-dataset",
+      "do not look the repo up in the recorded AI-policy dataset (no extra network request)",
+    )
     .option(
       "--token <token>",
       "GitHub token (default: GITHUB_TOKEN, GH_TOKEN, then `gh auth token`)",
@@ -162,8 +168,21 @@ export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
     ...(cache ? { cache } : {}),
   });
+  const datasetCache = cache
+    ? new FileCache({ dir: defaultCacheDir(env), ttlMs: POLICY_DATASET_TTL_HOURS * HOUR_MS })
+    : null;
+  const policyDataset = options.policyDataset
+    ? await loadPolicyDataset(
+        deps.fetch ?? ((input, init) => globalThis.fetch(input, init)),
+        datasetCache,
+      )
+    : null;
   const showProgress = deps.showProgress ?? Boolean(process.stderr.isTTY);
-  const scoutOptions = { includeIssues: options.issues, ...(deps.now ? { now: deps.now } : {}) };
+  const scoutOptions = {
+    includeIssues: options.issues,
+    policyDataset,
+    ...(deps.now ? { now: deps.now } : {}),
+  };
 
   const failures: string[] = [];
   let fatal: unknown = null;

@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { MergedPullRequest } from "../src/checks/merges.ts";
 import type { RepoResponse } from "../src/checks/pr-policy.ts";
 import type { FetchLike } from "../src/github.ts";
+import { POLICY_DATASET_URL } from "../src/policy-dataset.ts";
 
 export const NOW = new Date("2026-10-01T00:00:00Z");
 
@@ -50,12 +51,37 @@ export interface FakeGitHub {
   issues?: unknown;
   /** Merged PRs each login had before the sample. Logins not listed have none. */
   priorMerges?: Record<string, number>;
+  /** Body served for the policy dataset URL. Leave out to make the dataset answer 404. */
+  dataset?: unknown;
+}
+
+/** A dataset entry with every field filled in; override what a test cares about. */
+export function datasetEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    project: "Widget",
+    repo: "acme/widget",
+    ecosystem: "javascript-typescript",
+    stance: "neutral",
+    agents_allowed: "unknown",
+    disclosure_format: "none",
+    co_author_trailer_for_ai: "unspecified",
+    gates: [],
+    quote: "AI tools are fine.",
+    quote_kind: "verbatim",
+    source_url: "https://github.com/acme/widget/blob/main/CONTRIBUTING.md",
+    last_verified: "2026-12-01",
+    ...overrides,
+  };
 }
 
 /** A fetch stand-in that answers the REST and GraphQL calls contrib-scout makes. */
 export function fakeGitHub(fake: FakeGitHub): FetchLike & { calls: string[] } {
   const calls: string[] = [];
   const handler = async (url: string, init?: RequestInit): Promise<Response> => {
+    if (url === POLICY_DATASET_URL) {
+      calls.push("GET policy-dataset");
+      return fake.dataset === undefined ? json({ message: "Not Found" }, 404) : json(fake.dataset);
+    }
     if (!url.endsWith("/graphql")) {
       calls.push(`GET ${new URL(url).pathname}`);
       return fake.repo === null

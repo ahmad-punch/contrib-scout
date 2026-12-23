@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toPrPolicy } from "../src/checks/pr-policy.ts";
 import { buildVerdict, scoreBreakdown, speedFactor, totalScore } from "../src/score.ts";
-import type { AiPolicy, MergeStats } from "../src/types.ts";
+import type { AiPolicy, MergeStats, RecordedPolicy, RecordedPolicyStatus } from "../src/types.ts";
 import { repoResponse } from "./helpers.ts";
 
 const busy: MergeStats = {
@@ -69,5 +69,77 @@ describe("scoring", () => {
     expect(verdict.summary).toBe(
       "Open: 60% outsider merges, median 12 hours. Disclose AI use in PR body.",
     );
+  });
+});
+
+describe("scoring with a recorded policy", () => {
+  const open = toPrPolicy(repoResponse());
+  const found = (overrides: Partial<RecordedPolicy>): RecordedPolicyStatus => ({
+    status: "found",
+    scope: "repo",
+    disagreement: null,
+    entry: {
+      project: "Widget",
+      repo: "acme/widget",
+      stance: "neutral",
+      agentsAllowed: "unknown",
+      disclosureFormat: "none",
+      coAuthorTrailerForAi: "unspecified",
+      gates: [],
+      prCreationPolicy: null,
+      quote: "q",
+      quoteKind: "verbatim",
+      sourceUrl: "https://example.com",
+      lastVerified: "2026-12-01",
+      ...overrides,
+    },
+  });
+
+  it("uses the recorded stance over the file guess", () => {
+    const recorded = found({ stance: "disclose-required" });
+    expect(scoreBreakdown(busy, neutral, recorded).aiPolicy).toBe(7);
+  });
+
+  it("keeps the file guess when the entry only says no policy was found", () => {
+    const guessed: AiPolicy = { ...neutral, stance: "disclose-required" };
+    const recorded = found({ stance: "no-policy" });
+    expect(scoreBreakdown(busy, guessed, recorded).aiPolicy).toBe(7);
+  });
+
+  it("caps a recorded ban below the Open band", () => {
+    const recorded = found({ stance: "ban" });
+    const breakdown = scoreBreakdown(busy, neutral, recorded);
+    expect(breakdown.aiPolicy).toBe(0);
+    const score = totalScore(open, breakdown, recorded);
+    expect(score).toBe(69);
+    expect(buildVerdict(open, busy, neutral, score, recorded)).toEqual({
+      level: "worth-a-try",
+      summary: "Worth a try: 60% outsider merges, median 12 hours. Do not submit AI-assisted work.",
+    });
+  });
+
+  it("counts a recorded blocking gate as Blocked with a score of 0", () => {
+    const recorded = found({ gates: ["external PRs paused; trusted contributors only"] });
+    const score = totalScore(open, scoreBreakdown(busy, neutral, recorded), recorded);
+    expect(score).toBe(0);
+    const verdict = buildVerdict(open, busy, neutral, score, recorded);
+    expect(verdict.level).toBe("blocked");
+    expect(verdict.summary).toContain("external PRs paused");
+    expect(verdict.summary).toContain("verified 2026-12-01");
+  });
+
+  it("charges for recorded process gates without double counting detected ones", () => {
+    const recorded = found({ gates: ["assigned to a maintainer-approved issue"] });
+    expect(scoreBreakdown(busy, neutral, recorded).gates).toBe(6);
+    const detected: AiPolicy = {
+      ...neutral,
+      gates: [{ kind: "assignment", evidence: { file: "CONTRIBUTING.md", text: "x" } }],
+    };
+    expect(scoreBreakdown(busy, detected, recorded).gates).toBe(6);
+  });
+
+  it("lets the live GitHub setting win over a recorded collaborators_only", () => {
+    const recorded = found({ prCreationPolicy: "collaborators_only" });
+    expect(totalScore(open, scoreBreakdown(busy, neutral, recorded), recorded)).toBe(100);
   });
 });

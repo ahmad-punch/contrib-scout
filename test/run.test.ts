@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseCacheTtl, run } from "../src/run.ts";
 import type { Report } from "../src/types.ts";
-import { fakeGitHub, NOW, pr, repoResponse } from "./helpers.ts";
+import { datasetEntry, fakeGitHub, NOW, pr, repoResponse } from "./helpers.ts";
 
 let cacheDir: string;
 
@@ -141,11 +141,12 @@ describe("contrib-scout CLI", () => {
   });
 
   it("answers a repeat run from the cache without calling GitHub", async () => {
-    const first = fakeGitHub(healthy);
+    const withDataset = { ...healthy, dataset: [] };
+    const first = fakeGitHub(withDataset);
     const firstRun = await cli(["acme/widget", "--json"], first);
     expect(first.calls.length).toBeGreaterThan(0);
 
-    const second = fakeGitHub(healthy);
+    const second = fakeGitHub(withDataset);
     const secondRun = await cli(["acme/widget", "--json"], second);
     expect(second.calls).toEqual([]);
     expect(secondRun.out).toBe(firstRun.out);
@@ -168,6 +169,83 @@ describe("contrib-scout CLI", () => {
     const { code, err } = await cli(["a/b", "--cache-ttl", "0"]);
     expect(code).toBe(2);
     expect(err).toContain("--cache-ttl takes a positive number of hours");
+  });
+
+  it("shows the recorded policy and says when it disagrees with the files", async () => {
+    const dataset = [
+      datasetEntry({
+        stance: "ban",
+        disclosure_format: "PR description",
+        co_author_trailer_for_ai: "forbidden",
+        gates: ["assigned to a maintainer-approved issue"],
+      }),
+    ];
+    const { out } = await cli(["acme/widget"], fakeGitHub({ ...healthy, dataset }));
+    expect(out).toContain("Recorded policy   ban (last verified 2026-12-01)");
+    expect(out).toContain("AI co-author trailer: forbidden");
+    expect(out).toContain("source: https://github.com/acme/widget/blob/main/CONTRIBUTING.md");
+    expect(out).toContain(
+      'DISAGREES with the file scan: the files read suggest "disclose-required"',
+    );
+  });
+
+  it("includes the recorded policy in JSON and markdown output", async () => {
+    const fetch = fakeGitHub({
+      ...healthy,
+      dataset: [datasetEntry({ stance: "disclose-required", gates: ["assigned to an issue"] })],
+    });
+    const json = JSON.parse((await cli(["acme/widget", "--json"], fetch)).out) as Report;
+    expect(json.recordedPolicy).toMatchObject({
+      status: "found",
+      scope: "repo",
+      disagreement: null,
+    });
+    const md = (
+      await cli(
+        ["acme/widget", "--markdown"],
+        fakeGitHub({ ...healthy, dataset: [datasetEntry()] }),
+      )
+    ).out;
+    expect(md).toContain("| Recorded policy | disclose-required (last verified 2026-12-01)<br>");
+  });
+
+  it("scores a repo whose recorded gate pauses outside PRs as blocked", async () => {
+    const dataset = [datasetEntry({ gates: ["external PRs paused; trusted contributors only"] })];
+    const { out } = await cli(["acme/widget", "--json"], fakeGitHub({ ...healthy, dataset }));
+    const report = JSON.parse(out) as Report;
+    expect(report.score).toBe(0);
+    expect(report.verdict.level).toBe("blocked");
+  });
+
+  it("falls back to the file-based guess with one note when the dataset is unreachable", async () => {
+    const { code, out } = await cli(["acme/widget"], fakeGitHub(healthy));
+    expect(code).toBe(0);
+    expect(out).toContain("Recorded policy   unavailable (HTTP 404)");
+    expect(out.match(/Recorded policy/g)).toHaveLength(1);
+    expect(out).toContain("disclose-required");
+  });
+
+  it("notes a repo that is not in the dataset", async () => {
+    const { out } = await cli(["acme/widget"], fakeGitHub({ ...healthy, dataset: [] }));
+    expect(out).toContain("Recorded policy   not in the dataset");
+  });
+
+  it("skips the dataset entirely with --no-policy-dataset", async () => {
+    const fetch = fakeGitHub({ ...healthy, dataset: [datasetEntry({ stance: "ban" })] });
+    const { out } = await cli(["acme/widget", "--no-policy-dataset", "--json"], fetch);
+    expect(fetch.calls).not.toContain("GET policy-dataset");
+    expect((JSON.parse(out) as Report).recordedPolicy).toEqual({ status: "skipped" });
+    const text = await cli(["acme/widget", "--no-policy-dataset"], fakeGitHub(healthy));
+    expect(text.out).not.toContain("Recorded policy");
+  });
+
+  it("fetches the dataset once for several repos and caches it for a day", async () => {
+    const fetch = fakeGitHub({ ...healthy, dataset: [datasetEntry()] });
+    await cli(["acme/widget", "acme/widget"], fetch);
+    expect(fetch.calls.filter((call) => call === "GET policy-dataset")).toHaveLength(1);
+    const again = fakeGitHub({ ...healthy, dataset: [datasetEntry()] });
+    await cli(["acme/widget"], again);
+    expect(again.calls).toEqual([]);
   });
 
   it("tells the user how to get a token", async () => {

@@ -7,6 +7,7 @@ import {
   describeMedian,
   describeOutsiderShare,
   describePrPolicy,
+  describeRecordedPolicy,
   describeStance,
   describeStatus,
 } from "./describe.ts";
@@ -20,6 +21,11 @@ function evidenceCell(report: Report): string {
   return quotes.length > 0 ? quotes.join("<br>") : "none";
 }
 
+function recordedRows(report: Report): string[][] {
+  const lines = describeRecordedPolicy(report);
+  return lines.length > 0 ? [["Recorded policy", lines.join("<br>")]] : [];
+}
+
 export function renderMarkdown(report: Report): string {
   const { merges } = report;
   const rows = [
@@ -27,6 +33,7 @@ export function renderMarkdown(report: Report): string {
     ["PR policy", describePrPolicy(report)],
     ["Repo status", describeStatus(report)],
     ["AI policy", describeStance(report.aiPolicy.stance)],
+    ...recordedRows(report),
     ["Gates", describeGates(report)],
     ["Evidence", evidenceCell(report)],
     ["Outsider merges", describeOutsiderShare(report)],

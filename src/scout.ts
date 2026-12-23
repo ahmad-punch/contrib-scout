@@ -2,13 +2,17 @@ import { analyzePolicyFiles, fetchPolicyFiles } from "./checks/ai-policy.ts";
 import { analyzeIssues, fetchStarterIssues } from "./checks/issues.ts";
 import { analyzeMerges, fetchMergeHistory } from "./checks/merges.ts";
 import { fetchRepo, toPrPolicy } from "./checks/pr-policy.ts";
+import { resolveRecordedPolicy } from "./checks/recorded-policy.ts";
 import { type GitHubClient, NotFoundError } from "./github.ts";
+import type { PolicyDataset } from "./policy-dataset.ts";
 import { repoSlug } from "./repo.ts";
 import { buildVerdict, scoreBreakdown, totalScore } from "./score.ts";
 import type { RepoRef, Report } from "./types.ts";
 
 export interface ScoutOptions {
   includeIssues: boolean;
+  /** The loaded policy dataset, or null when it was not requested (--no-policy-dataset). */
+  policyDataset?: PolicyDataset | null;
   now?: Date;
 }
 
@@ -41,8 +45,9 @@ export async function scoutRepo(
   const prPolicy = toPrPolicy(repoData);
   const aiPolicy = analyzePolicyFiles(files);
   const merges = analyzeMerges(history.prs, now, history.priorMerges);
-  const breakdown = scoreBreakdown(merges, aiPolicy);
-  const score = totalScore(prPolicy, breakdown);
+  const recordedPolicy = resolveRecordedPolicy(options.policyDataset ?? null, canonical, aiPolicy);
+  const breakdown = scoreBreakdown(merges, aiPolicy, recordedPolicy);
+  const score = totalScore(prPolicy, breakdown, recordedPolicy);
 
   return {
     repo: repoData.full_name,
@@ -50,10 +55,11 @@ export async function scoutRepo(
     generatedAt: now.toISOString(),
     prPolicy,
     aiPolicy,
+    recordedPolicy,
     merges,
     issues: starter ? analyzeIssues(starter.issues, starter.labels, repoData.full_name) : null,
     score,
     breakdown,
-    verdict: buildVerdict(prPolicy, merges, aiPolicy, score),
+    verdict: buildVerdict(prPolicy, merges, aiPolicy, score, recordedPolicy),
   };
 }

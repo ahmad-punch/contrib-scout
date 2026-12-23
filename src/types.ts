@@ -101,9 +101,49 @@ export interface Report {
   generatedAt: string;
   prPolicy: PrPolicy;
   aiPolicy: AiPolicy;
+  recordedPolicy: RecordedPolicyStatus;
   merges: MergeStats;
   issues: IssueHealth | null;
   score: number;
   breakdown: ScoreBreakdown;
   verdict: Verdict;
 }
+
+export type RecordedStance =
+  | "ban"
+  | "restricted"
+  | "disclose-required"
+  | "disclose-encouraged"
+  | "neutral"
+  | "encouraged"
+  | "no-policy";
+
+/** One verified entry from the awesome-ai-contribution-policies dataset. */
+export interface RecordedPolicy {
+  project: string;
+  /** Dataset key: `owner/repo`, or just `owner` for an organisation-wide entry. */
+  repo: string;
+  stance: RecordedStance;
+  agentsAllowed: string;
+  disclosureFormat: string;
+  coAuthorTrailerForAi: string;
+  gates: string[];
+  prCreationPolicy: string | null;
+  quote: string;
+  quoteKind: string;
+  sourceUrl: string;
+  lastVerified: string;
+}
+
+export type RecordedPolicyStatus =
+  | { status: "skipped" }
+  | { status: "unavailable"; reason: string }
+  | { status: "not-listed" }
+  | {
+      status: "found";
+      /** `org` when the entry covers the whole organisation rather than this repo. */
+      scope: "repo" | "org";
+      entry: RecordedPolicy;
+      /** Plain-language description of how the file-based guess differs, or null when it agrees. */
+      disagreement: string | null;
+    };

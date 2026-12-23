@@ -1,9 +1,12 @@
+import { recordedBlockReason, recordedEntry, recordedHurdles } from "./checks/recorded-policy.ts";
 import type {
   AiPolicy,
   AiStance,
   GateKind,
   MergeStats,
   PrPolicy,
+  RecordedPolicyStatus,
+  RecordedStance,
   ScoreBreakdown,
   Verdict,
   VerdictLevel,
@@ -36,6 +39,22 @@ const AI_POINTS: Record<AiStance, number> = {
   ban: 0,
 };
 
+/**
+ * Points for a verified stance. "no-policy" is absent on purpose: it only says nothing was found
+ * when the entry was verified, so the file-based guess stays in charge.
+ */
+const RECORDED_AI_POINTS: Partial<Record<RecordedStance, number>> = {
+  ban: 0,
+  restricted: 3,
+  "disclose-required": 7,
+  "disclose-encouraged": 9,
+  neutral: 10,
+  encouraged: 10,
+};
+
+/** A recorded ban keeps the repo out of the "Open" band however busy it is. */
+const BAN_SCORE_CAP = 69;
+
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
@@ -51,7 +70,14 @@ export function speedFactor(medianHours: number | null): number {
   return clamp01(1 - Math.log(medianHours / FAST_HOURS) / Math.log(SLOW_HOURS / FAST_HOURS));
 }
 
-export function scoreBreakdown(merges: MergeStats, ai: AiPolicy): ScoreBreakdown {
+export function scoreBreakdown(
+  merges: MergeStats,
+  ai: AiPolicy,
+  recorded?: RecordedPolicyStatus,
+): ScoreBreakdown {
+  const entry = recordedEntry(recorded);
+  const aiPoints = (entry && RECORDED_AI_POINTS[entry.stance]) ?? AI_POINTS[ai.stance];
+  const gateCount = Math.max(ai.gates.length, recordedHurdles(entry));
   return {
     outsiderShare: round1(WEIGHTS.outsiderShare * clamp01(merges.forkShare / FULL_SHARE)),
     mergeSpeed: round1(WEIGHTS.mergeSpeed * speedFactor(merges.medianHoursToMerge)),
@@ -61,25 +87,30 @@ export function scoreBreakdown(merges: MergeStats, ai: AiPolicy): ScoreBreakdown
     authorDiversity: round1(
       WEIGHTS.authorDiversity * clamp01(merges.distinctForkAuthors / FULL_AUTHORS),
     ),
-    aiPolicy: AI_POINTS[ai.stance],
-    gates: Math.max(0, WEIGHTS.gates - GATE_PENALTY * ai.gates.length),
+    aiPolicy: aiPoints,
+    gates: Math.max(0, WEIGHTS.gates - GATE_PENALTY * gateCount),
   };
 }
 
-export function blockReason(pr: PrPolicy): string | null {
+export function blockReason(pr: PrPolicy, recorded?: RecordedPolicyStatus): string | null {
   if (pr.archived) return "the repository is archived";
   if (pr.disabled) return "the repository is disabled";
   if (!pr.pullRequestsEnabled) return "pull requests are turned off";
   if (!pr.externalPrsAllowed) {
     return `pull requests are limited to collaborators (${pr.creationPolicy})`;
   }
-  return null;
+  return recordedBlockReason(recordedEntry(recorded), pr);
 }
 
-export function totalScore(pr: PrPolicy, breakdown: ScoreBreakdown): number {
-  if (blockReason(pr)) return 0;
+export function totalScore(
+  pr: PrPolicy,
+  breakdown: ScoreBreakdown,
+  recorded?: RecordedPolicyStatus,
+): number {
+  if (blockReason(pr, recorded)) return 0;
   const sum = Object.values(breakdown).reduce((acc, points) => acc + points, 0);
-  return Math.round(Math.min(100, Math.max(0, sum)));
+  const total = Math.round(Math.min(100, Math.max(0, sum)));
+  return recordedEntry(recorded)?.stance === "ban" ? Math.min(total, BAN_SCORE_CAP) : total;
 }
 
 export function levelFor(score: number): Exclude<VerdictLevel, "blocked"> {
@@ -95,7 +126,8 @@ const LEVEL_LABEL: Record<VerdictLevel, string> = {
   blocked: "Blocked",
 };
 
-const AI_ADVICE: Partial<Record<AiStance, string>> = {
+const AI_ADVICE: Partial<Record<AiStance | RecordedStance, string>> = {
+  restricted: "AI use is restricted; read the policy first.",
   ban: "Do not submit AI-assisted work.",
   "disclose-required": "Disclose AI use in PR body.",
   "disclose-encouraged": "Consider disclosing AI use.",
@@ -123,8 +155,9 @@ export function buildVerdict(
   merges: MergeStats,
   ai: AiPolicy,
   score: number,
+  recorded?: RecordedPolicyStatus,
 ): Verdict {
-  const reason = blockReason(pr);
+  const reason = blockReason(pr, recorded);
   if (reason) {
     const advice =
       pr.archived || pr.disabled ? "Look for an active fork." : "Open an issue instead.";
@@ -139,7 +172,13 @@ export function buildVerdict(
           merges.medianHoursToMerge ?? 0,
         )}.`;
 
-  const advice = [AI_ADVICE[ai.stance], ...ai.gates.map((gate) => GATE_ADVICE[gate.kind])]
+  const entry = recordedEntry(recorded);
+  const recordedStance = entry && entry.stance in RECORDED_AI_POINTS ? entry.stance : null;
+  const gateAdvice =
+    ai.gates.length > 0
+      ? ai.gates.map((gate) => GATE_ADVICE[gate.kind])
+      : (entry?.gates ?? []).map((gate) => `Recorded gate: ${gate}.`);
+  const advice = [AI_ADVICE[recordedStance ?? ai.stance], ...gateAdvice]
     .filter((line): line is string => Boolean(line))
     .slice(0, 2);
 

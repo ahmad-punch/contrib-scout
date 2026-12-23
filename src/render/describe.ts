@@ -93,3 +93,34 @@ export function describeBreakdown(report: Report): string {
 export function describeLevel(report: Report): string {
   return levelLabel(report.verdict.level);
 }
+
+/**
+ * The recorded-policy section as plain lines: a headline, then details. An empty array means the
+ * dataset was switched off with --no-policy-dataset.
+ */
+export function describeRecordedPolicy(report: Report): string[] {
+  const recorded = report.recordedPolicy;
+  switch (recorded.status) {
+    case "skipped":
+      return [];
+    case "unavailable":
+      return [
+        `unavailable (${recorded.reason}); showing the file-based guess only. Retry later or use --no-policy-dataset`,
+      ];
+    case "not-listed":
+      return ["not in the dataset; showing the file-based guess only"];
+    case "found": {
+      const { entry, scope, disagreement } = recorded;
+      const where = scope === "org" ? `organisation-wide entry for ${entry.repo}, ` : "";
+      const lines = [`${entry.stance} (${where}last verified ${entry.lastVerified})`];
+      lines.push(
+        `disclosure: ${entry.disclosureFormat}; AI co-author trailer: ${entry.coAuthorTrailerForAi}; agents allowed: ${entry.agentsAllowed}`,
+      );
+      lines.push(`gates: ${entry.gates.length > 0 ? entry.gates.join("; ") : "none recorded"}`);
+      lines.push(`"${entry.quote}" (${entry.quoteKind})`);
+      lines.push(`source: ${entry.sourceUrl}`);
+      if (disagreement) lines.push(`DISAGREES with the file scan: ${disagreement}`);
+      return lines;
+    }
+  }
+}

@@ -8,6 +8,7 @@ import {
   describeMedian,
   describeOutsiderShare,
   describePrPolicy,
+  describeRecordedPolicy,
   describeStance,
   describeStatus,
 } from "./describe.ts";
@@ -65,6 +66,12 @@ export function renderText(report: Report): string {
   if (aiPolicy.filesFound.length > 0) {
     lines.push(detail(pc.dim(`read: ${aiPolicy.filesFound.join(", ")}`)));
   }
+
+  const recorded = describeRecordedPolicy(report);
+  recorded.forEach((line, i) => {
+    const text = line.startsWith("DISAGREES") ? pc.yellow(line) : i === 0 ? line : pc.dim(line);
+    lines.push(i === 0 ? row("Recorded policy", text) : detail(text));
+  });
 
   if (aiPolicy.gates.length === 0) {
     lines.push(row("Gates", "none detected"));
