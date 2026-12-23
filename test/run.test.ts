@@ -28,7 +28,13 @@ async function cli(args: string[], fetch = fakeGitHub({})) {
     showProgress: false,
     now: NOW,
   });
-  return { code, out: out.join("\n"), err: err.join("\n") };
+  // picocolors decides at import time, and CI turns colour on, so compare plain text.
+  return { code, out: stripAnsi(out.join("\n")), err: stripAnsi(err.join("\n")) };
+}
+
+function stripAnsi(text: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: matching terminal escape codes is the point
+  return text.replace(/\u001b\[[0-9;]*m/g, "");
 }
 
 const healthy = {
