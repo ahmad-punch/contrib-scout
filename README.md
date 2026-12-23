@@ -8,49 +8,84 @@ Should I open a PR here? A one-command scorecard for any GitHub repo before you 
 
 ## Demo
 
-Real output, captured on 2026-11-11:
+Real output, captured on 2026-12-23:
 
 ```console
 $ contrib-scout nestjs/nest
 nestjs/nest  https://github.com/nestjs/nest
-Score 96/100  Open: 46% outsider merges, median 10.6 hours.
+Score 97/100  Open: 46% outsider merges, median 11.9 hours.
 
 PR policy         all (anyone can open PRs)
 Repo status       active
 AI policy         neutral (no AI rules found)
                   read: CONTRIBUTING.md, .github/PULL_REQUEST_TEMPLATE.md
+Recorded policy   no-policy (last verified 2026-10-21)
+                  disclosure: none; AI co-author trailer: unspecified; agents allowed: unknown
+                  gates: none recorded
+                  "No AI contribution policy found in CONTRIBUTING, AGENTS.md or the PR template." (summary)
+                  source: https://github.com/nestjs/nest
 Gates             none detected
 Outsider merges   46% (46 of last 100 merged PRs came from forks)
-                  median 10.6 hours to merge, 13 distinct authors, 46 merged in the last 60 days
-                  authors: 6 first-time, 7 returning (6 of 46 fork PRs were the author's first merge here)
-                  43 bot PRs excluded
+                  median 11.9 hours to merge, 24 distinct authors, 46 merged in the last 60 days
+                  authors: 15 first-time, 9 returning (15 of 46 fork PRs were the author's first merge here)
+                  51 bot PRs excluded
 Starter issues    none open (good first issue 👍, type: help wanted :slightly_smiling_face:)
-Score breakdown   outsider share 36.8/40, merge speed 15/15, recent activity 15/15, author diversity 8.7/10, AI policy 10/10, gates 10/10
+Score breakdown   outsider share 36.8/40, merge speed 15/15, recent activity 15/15, author diversity 10/10, AI policy 10/10, gates 10/10
 ```
 
 ```console
-$ contrib-scout honojs/hono
-honojs/hono  https://github.com/honojs/hono
-Score 0/100  Blocked: pull requests are limited to collaborators (collaborators_only). Open an issue instead.
+$ contrib-scout godotengine/godot
+godotengine/godot  https://github.com/godotengine/godot
+Score 69/100  Worth a try: 100% outsider merges, median 25.2 days. Do not submit AI-assisted work. Recorded gate: contributors with 3 or fewer merged PRs need permission for features and refactors.
 
-PR policy         collaborators_only (outsiders blocked)
+PR policy         all (anyone can open PRs)
 Repo status       active
-AI policy         neutral (no AI rules found)
-                  "AI Usage Policy" (docs/CONTRIBUTING.md)
-                  "You may use AI to contribute, but it must never waste a maintainer's time or make their work unpleasant." (docs/CONTRIBUTING.md)
-                  read: docs/CONTRIBUTING.md, .github/pull_request_template.md
+AI policy         disclose-required (state AI use in the PR)
+                  "If for some reason you end up submitting a pull request anyway, even though it is against Godot's policies, you must start your pull request or issue title with '🤖', and you must disclose that it was written by AI." (CONTRIBUTING.md)
+                  read: CONTRIBUTING.md, .github/PULL_REQUEST_TEMPLATE.md
+Recorded policy   ban (last verified 2026-10-21)
+                  disclosure: PR description; AI co-author trailer: unspecified; agents allowed: no
+                  gates: contributors with 3 or fewer merged PRs need permission for features and refactors
+                  "No agents or vibe coding; AI limited to menial tasks and must be disclosed in the PR; no AI-written text in human communication." (summary)
+                  source: https://godotengine.org/article/contribution-policy-2026/
+                  DISAGREES with the file scan: the files read suggest "disclose-required" but the recorded entry says "ban". Check the source link before relying on either.
 Gates             none detected
-Outsider merges   39% (39 of last 100 merged PRs came from forks)
-                  median 25.1 days to merge, 33 distinct authors, 37 merged in the last 60 days
-                  authors: 22 first-time, 11 returning (22 of 39 fork PRs were the author's first merge here)
-Starter issues    none open (help wanted)
-Score breakdown   outsider share 31.2/40, merge speed 0.8/15, recent activity 15/15, author diversity 10/10, AI policy 10/10, gates 10/10
+Outsider merges   100% (100 of last 100 merged PRs came from forks)
+                  median 25.2 days to merge, 59 distinct authors, 94 merged in the last 60 days
+                  authors: 8 first-time, 51 returning (8 of 100 fork PRs were the author's first merge here)
+Starter issues    no good-first-issue or help-wanted labels
+Score breakdown   outsider share 40/40, merge speed 0.8/15, recent activity 15/15, author diversity 10/10, AI policy 0/10, gates 6/10
 ```
 
-Hono still merged 37 fork PRs in the last 60 days, more than half of them from first-time
-contributors, but its repository now reports `pull_request_creation_policy: collaborators_only`,
-so a new outsider PR cannot be opened at all. That is exactly the kind of thing you want to know
-before writing code.
+```console
+$ contrib-scout documenso/documenso
+documenso/documenso  https://github.com/documenso/documenso
+Score 0/100  Blocked: its recorded policy says "external PRs paused; trusted contributors only" (verified 2026-12-16). Open an issue instead.
+
+PR policy         all (anyone can open PRs)
+Repo status       active
+AI policy         neutral (no AI rules found)
+                  "AI-Assisted Development with OpenCode" (CONTRIBUTING.md)
+                  "We use OpenCode for AI-assisted development." (CONTRIBUTING.md)
+                  read: CONTRIBUTING.md, AGENTS.md, .github/PULL_REQUEST_TEMPLATE.md
+Recorded policy   neutral (last verified 2026-12-16)
+                  disclosure: none; AI co-author trailer: unspecified; agents allowed: unknown
+                  gates: external PRs paused; trusted contributors only
+                  "Contributors who submit AI-generated code without proper review will be blocked from the repository. External PRs are also paused." (summary)
+                  source: https://github.com/documenso/documenso/blob/main/CONTRIBUTING.md
+Gates             none detected
+Outsider merges   14% (14 of last 100 merged PRs came from forks)
+                  median 17.7 days to merge, 11 distinct authors, 7 merged in the last 60 days
+                  authors: 9 first-time, 2 returning (9 of 14 fork PRs were the author's first merge here)
+                  2 bot PRs excluded
+Starter issues    none open (good first issue)
+Score breakdown   outsider share 11.2/40, merge speed 2.3/15, recent activity 10.5/15, author diversity 7.3/10, AI policy 10/10, gates 10/10
+```
+
+Godot's own files only mention disclosure, but the recorded entry says AI-assisted code is banned,
+so the scorecard shows both, says they disagree, and scores the recorded stance. Documenso's
+repository setting still allows PRs, but its recorded policy says external PRs are paused, so the
+repo is `Blocked`.
 
 Compare several repos at once:
 
@@ -98,6 +133,7 @@ contrib-scout <repos...> [options]
   --json            print the full report as JSON
   --markdown        print a markdown table to paste into an issue or notes
   --no-issues       skip the good-first-issue check (fewer API calls)
+  --no-policy-dataset  skip the recorded AI-policy lookup (no request to raw.githubusercontent.com)
   --token <token>   GitHub token
   --cache-ttl <h>   reuse cached GitHub responses for this many hours (default 6)
   --no-cache        always call the GitHub API and leave the cache untouched
@@ -135,6 +171,18 @@ within the cache TTL it costs nothing.
    like `type: help wanted`), then checks up to 20 open issues for linked open or merged PRs via
    cross-referenced timeline events, and for assignees. An issue with either is counted as taken.
 
+5. **Recorded policy.** The file-based AI guess is only a guess, so contrib-scout also looks the
+   repo up in [awesome-ai-contribution-policies](https://github.com/ahmad-punch/awesome-ai-contribution-policies),
+   a hand-verified dataset of project AI policies. It downloads `policies.json` from
+   `raw.githubusercontent.com` (no token is sent), caches it for 24 hours and matches
+   `owner/repo` case-insensitively, falling back to an organisation-wide entry such as `kubeflow`.
+   A match is shown as the recorded policy: stance, disclosure format, AI co-author trailer rule,
+   gates, `last_verified` date and source link. When the file scan and the entry disagree, the
+   scorecard says so instead of picking one silently. If the dataset cannot be fetched the run
+   continues with the file-based guess and one note line. `--no-policy-dataset` skips the lookup.
+   The recorded policy is in the `recordedPolicy` field of `--json` and a `Recorded policy` row of
+   `--markdown`.
+
 ### Score (0 to 100)
 
 | Component | Points | Full points when |
@@ -146,14 +194,20 @@ within the cache TTL it costs nothing.
 | AI policy | 10 | neutral/unknown 10, disclose-encouraged 9, disclose-required 7, ban 0 |
 | Gates | 10 | minus 4 per detected gate, floor 0 |
 
+A verified entry overrides the guess for the AI policy points (`restricted` scores 3; `no-policy`
+changes nothing, since it only means nothing was found). Recorded gates cost the same 4 points each
+and are not double counted with detected ones. A recorded ban caps the total at 69, so the repo
+cannot read `Open`.
+
 The total is rounded and forced to 0 when the repo is archived, disabled, has PRs turned off, or
-limits PR creation to collaborators. Verdicts: `Open` at 70 or more, `Worth a try` at 40 to 69,
+limits PR creation to collaborators, or its recorded policy says external PRs are paused or limited
+to collaborators. Verdicts: `Open` at 70 or more, `Worth a try` at 40 to 69,
 `Long shot` below 40, `Blocked` when PRs cannot be opened.
 
 ### Cache
 
 Successful responses are cached on disk for 6 hours (`--cache-ttl` to change, `--no-cache` to
-bypass), so scoring a long list a second time, or adding one repo to a comparison, only spends
+bypass; the policy dataset is cached for 24 hours), so scoring a long list a second time, or adding one repo to a comparison, only spends
 rate limit on what is new. Each entry is a JSON file named by a SHA-256 of the token and the
 request, so neither ends up on disk in clear text, and errors are never cached. The cache lives in
 `$CONTRIB_SCOUT_CACHE_DIR` if set, otherwise `$XDG_CACHE_HOME/contrib-scout`,

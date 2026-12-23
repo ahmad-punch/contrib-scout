@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Recorded AI policy from the awesome-ai-contribution-policies dataset, fetched over HTTPS and
+  cached for 24 hours. The scorecard shows stance, disclosure format, AI co-author rule, gates,
+  last verified date and source link, and says so when the file-based guess disagrees. JSON has
+  `recordedPolicy`, markdown has a `Recorded policy` row.
+- A recorded stance replaces the file-based guess in the AI policy points, a recorded ban caps the
+  score at 69, recorded gates cost points, and a recorded pause on external PRs counts as Blocked.
+- `--no-policy-dataset` to skip the lookup. If the dataset cannot be fetched the run continues with
+  the file-based guess and one note line.
+
 ## [0.2.0] - 2026-11-11
 
 ### Added
